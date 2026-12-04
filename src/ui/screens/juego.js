@@ -168,6 +168,9 @@ function faseRevanchaSorteo(ctx, p) {
       avisar(error.message);
       return;
     }
+    // Se guarda antes de animar: una recarga a mitad de giro no puede repetir el sorteo.
+    ctx.partida = nueva;
+    ctx.almacen.guardarActual(nueva);
     try {
       const destino = candidatos.indexOf(nueva.revancha.regaloId);
       await slot.girar(candidatos.length, (i) => tarjetaRegalo(ctx.galeria, J.buscarRegalo(p, candidatos[i])), destino);

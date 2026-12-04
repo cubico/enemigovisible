@@ -1,7 +1,9 @@
-import { h } from '../dom.js';
+import { h, movimientoReducido } from '../dom.js';
 
 const GRADOS_POR_ELEMENTO = 22;
 const DISTANCIA_MAX = 3;
+/** Tiempo sin eventos de scroll para dar la rueda por parada (sirve también donde no hay `scrollend`). */
+const QUIETUD_MS = 160;
 
 /** Selector de rueda con scroll y snap; el elemento centrado es el elegido. */
 export function crearRueda(opciones, crearElemento) {
@@ -16,6 +18,10 @@ export function crearRueda(opciones, crearElemento) {
     h('div', { class: 'rueda-relleno' }),
   );
   let actual = 0;
+  /** Elemento elegido con un toque o una tecla: manda mientras la rueda se desplaza hacia él. */
+  let fijado = null;
+  let temporizador = null;
+  let esperando = [];
 
   const refrescar = () => {
     const centro = lista.scrollTop + lista.clientHeight / 2;
@@ -31,14 +37,29 @@ export function crearRueda(opciones, crearElemento) {
         mejor = i;
       }
     });
-    actual = mejor;
+    actual = fijado ?? mejor;
     elementos.forEach((el, i) => el.setAttribute('aria-selected', i === actual ? 'true' : 'false'));
   };
 
-  const centrar = (i) => elementos[i]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const alParar = () => {
+    temporizador = null;
+    fijado = null;
+    refrescar();
+    esperando.forEach((resolver) => resolver(opciones[actual]));
+    esperando = [];
+  };
+
+  const centrar = (i) => {
+    if (!elementos[i]) return;
+    fijado = i;
+    refrescar();
+    elementos[i].scrollIntoView({ block: 'center', behavior: movimientoReducido() ? 'auto' : 'smooth' });
+  };
 
   let pendiente = false;
   lista.addEventListener('scroll', () => {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(alParar, QUIETUD_MS);
     if (pendiente) return;
     pendiente = true;
     requestAnimationFrame(() => {
@@ -46,6 +67,9 @@ export function crearRueda(opciones, crearElemento) {
       refrescar();
     });
   }, { passive: true });
+  // Si el dedo vuelve a mover la rueda, deja de mandar el elemento tocado antes.
+  lista.addEventListener('pointerdown', () => { fijado = null; });
+  lista.addEventListener('wheel', () => { fijado = null; }, { passive: true });
   lista.addEventListener('keydown', (evento) => {
     if (evento.key === 'ArrowDown') { evento.preventDefault(); centrar(Math.min(actual + 1, elementos.length - 1)); }
     if (evento.key === 'ArrowUp') { evento.preventDefault(); centrar(Math.max(actual - 1, 0)); }
@@ -55,6 +79,10 @@ export function crearRueda(opciones, crearElemento) {
 
   return {
     el: h('div', { class: 'rueda' }, lista, h('div', { class: 'rueda-marco', 'aria-hidden': 'true' })),
-    valor: () => opciones[actual],
+    /** Opción elegida cuando la rueda se para (al instante si ya está quieta). */
+    valorFinal: () =>
+      temporizador === null
+        ? Promise.resolve(opciones[actual])
+        : new Promise((resolver) => esperando.push(resolver)),
   };
 }

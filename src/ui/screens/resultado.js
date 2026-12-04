@@ -55,7 +55,7 @@ export function pantallaResultado(ctx) {
       'nav',
       { class: 'pie' },
       h('button', { class: 'boton boton-secundario', onClick: () => descargarJSON(p) }, 'Exportar JSON'),
-      h('button', { class: 'boton boton-primario', onClick: () => ctx.ir('inicio') }, 'Inicio'),
+      h('button', { class: 'boton boton-primario', onClick: () => (ctx.partida ? ctx.ir('inicio') : ctx.nuevaPartida()) }, 'Nueva partida'),
     ),
   );
 }

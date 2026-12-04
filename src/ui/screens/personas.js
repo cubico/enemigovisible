@@ -9,11 +9,22 @@ import { avisar } from '../aviso.js';
 const MAX_NOMBRE = 40;
 let enfocarNombre = false;
 
+/** Alta en curso (nombre, foto, guardado pendiente): sobrevive a los re-renders de la pantalla. */
+const borradorVacio = (partidaId) => ({ partidaId, nombre: '', fotoId: null, guardando: false });
+let borrador = borradorVacio(null);
+
 export function pantallaPersonas(ctx) {
   const p = ctx.partida;
-  let fotoPendiente = null;
+  if (borrador.partidaId !== p.id) borrador = borradorVacio(p.id);
+  const redibujar = () => {
+    if (ctx.vista === 'personas' && ctx.partida) ctx.actualizar(ctx.partida);
+  };
 
   const campoNombre = h('input', {
+    value: borrador.nombre,
+    onInput: (evento) => {
+      borrador = { ...borrador, nombre: evento.target.value };
+    },
     class: 'campo',
     type: 'text',
     name: 'nombre',
@@ -23,25 +34,33 @@ export function pantallaPersonas(ctx) {
     enterkeyhint: 'done',
     'aria-label': 'Nombre de la persona',
   });
-  const estadoFoto = h('span', { class: 'chip' }, 'sin foto');
+  const textoFoto = borrador.guardando ? '⏳ guardando foto…' : borrador.fotoId ? '📸 foto lista' : 'sin foto';
+  const estadoFoto = h('span', { class: 'chip', role: 'status' }, textoFoto);
   if (enfocarNombre) {
     enfocarNombre = false;
     requestAnimationFrame(() => campoNombre.focus());
   }
 
   const guardarFotoPendiente = async (archivo) => {
+    borrador = { ...borrador, guardando: true };
+    redibujar();
+    const partidaId = borrador.partidaId;
     try {
-      fotoPendiente = await ctx.galeria.guardar(archivo);
-      estadoFoto.textContent = '📸 foto lista';
+      const fotoId = await ctx.galeria.guardar(archivo);
+      if (borrador.partidaId === partidaId) borrador = { ...borrador, fotoId, guardando: false };
     } catch {
+      borrador = { ...borrador, guardando: false };
       avisar('No se ha podido guardar la foto');
     }
+    redibujar();
   };
 
   const anadir = (evento) => {
     evento.preventDefault();
+    if (borrador.guardando) return;
     ctx.intentar(() => {
-      const nueva = J.anadirPersona(ctx.partida, { nombre: campoNombre.value, fotoId: fotoPendiente });
+      const nueva = J.anadirPersona(ctx.partida, { nombre: borrador.nombre, fotoId: borrador.fotoId });
+      borrador = borradorVacio(p.id);
       enfocarNombre = true;
       ctx.actualizar(nueva);
     });
@@ -113,7 +132,7 @@ export function pantallaPersonas(ctx) {
         'div',
         { class: 'fila-botones' },
         botonFoto({ etiqueta: '📷 Foto', etiquetaAccesible: 'Foto de la nueva persona', alElegir: guardarFotoPendiente }),
-        h('button', { class: 'boton boton-primario', type: 'submit' }, '+ Añadir'),
+        h('button', { class: 'boton boton-primario', type: 'submit', disabled: borrador.guardando }, '+ Añadir'),
       ),
       estadoFoto,
     ),

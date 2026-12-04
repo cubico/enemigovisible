@@ -11,13 +11,15 @@ export function crearGaleria(almacen = abrirFotos()) {
       await almacen.guardar(id, blob);
       return id;
     },
-    async url(id) {
-      if (!id) return null;
+    /** Cachea la promesa (no la URL) para que N peticiones simultáneas creen una sola URL. */
+    url(id) {
+      if (!id) return Promise.resolve(null);
       if (!urls.has(id)) {
-        const blob = await almacen.leer(id).catch(() => null);
-        urls.set(id, blob ? URL.createObjectURL(blob) : null);
+        const promesa = almacen.leer(id).then((blob) => (blob ? URL.createObjectURL(blob) : null));
+        promesa.catch(() => urls.delete(id));
+        urls.set(id, promesa);
       }
-      return urls.get(id);
+      return urls.get(id).catch(() => null);
     },
   };
 }

@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, movimientoReducido } from '../dom.js';
 import * as J from '../../game/partida.js';
 import { crearRueda } from './rueda.js';
 import { tarjetaPersona, tarjetaRegalo } from './tarjetas.js';
@@ -14,6 +14,14 @@ export function selectorCambio(ctx, p, opciones, alCambiar, alVolver) {
       tarjetaPersona(ctx.galeria, J.buscarPersona(p, personaId), 'mini'),
     ),
   );
+  /** Espera a que la rueda se pare para no cambiar por el regalo que pasaba por el centro. */
+  async function cambiar(evento) {
+    const boton = evento.currentTarget;
+    if (boton.disabled) return;
+    boton.disabled = true;
+    const elegido = await rueda.valorFinal();
+    alCambiar(elegido.personaId);
+  }
   const seccion = h(
     'section',
     { class: 'selector-cambio entra', 'aria-label': 'Elige el regalo por el que cambiar' },
@@ -23,10 +31,10 @@ export function selectorCambio(ctx, p, opciones, alCambiar, alVolver) {
       'div',
       { class: 'fila-botones' },
       h('button', { class: 'boton boton-secundario', onClick: alVolver }, '← Volver'),
-      h('button', { class: 'boton boton-primario', onClick: () => alCambiar(rueda.valor().personaId) }, '🔄 Cambio'),
+      h('button', { class: 'boton boton-primario', onClick: cambiar }, '🔄 Cambio'),
     ),
   );
   // En el móvil la rueda queda bajo el regalo: se lleva a la vista al aparecer.
-  requestAnimationFrame(() => seccion.scrollIntoView({ block: 'end', behavior: 'smooth' }));
+  requestAnimationFrame(() => seccion.scrollIntoView({ block: 'end', behavior: movimientoReducido() ? 'auto' : 'smooth' }));
   return seccion;
 }
