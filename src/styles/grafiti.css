@@ -1,4 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 
 body {
@@ -81,7 +82,7 @@ body::before {
   color: var(--verde);
   text-shadow: 3px 3px 0 var(--tinta);
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .cabecera { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
@@ -179,7 +180,7 @@ body::before {
   font-size: 1.3rem;
   line-height: 1.1;
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .tarjeta-acciones { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; }
 .foto {
@@ -201,7 +202,7 @@ body::before {
 .tarjeta.protagonista { flex-direction: row; align-self: center; --giro: -2deg; }
 .tarjeta.protagonista .foto { width: 72px; flex: none; }
 .tarjeta.protagonista .foto-vacia { font-size: 2rem; }
-.tarjeta.grande { width: min(80vw, 320px); align-self: center; --giro: 2deg; }
+.tarjeta.grande { width: min(70vw, 300px, 40vh); align-self: center; --giro: 2deg; }
 
 /* ── Formularios y listas ───────────────────────────────── */
 .campo {

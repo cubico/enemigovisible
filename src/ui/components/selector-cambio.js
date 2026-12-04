@@ -14,7 +14,7 @@ export function selectorCambio(ctx, p, opciones, alCambiar, alVolver) {
       tarjetaPersona(ctx.galeria, J.buscarPersona(p, personaId), 'mini'),
     ),
   );
-  return h(
+  const seccion = h(
     'section',
     { class: 'selector-cambio entra', 'aria-label': 'Elige el regalo por el que cambiar' },
     h('h3', { class: 'subtitulo' }, '¿Cuál te quedas?'),
@@ -26,4 +26,7 @@ export function selectorCambio(ctx, p, opciones, alCambiar, alVolver) {
       h('button', { class: 'boton boton-primario', onClick: () => alCambiar(rueda.valor().personaId) }, '🔄 Cambio'),
     ),
   );
+  // En el móvil la rueda queda bajo el regalo: se lleva a la vista al aparecer.
+  requestAnimationFrame(() => seccion.scrollIntoView({ block: 'end', behavior: 'smooth' }));
+  return seccion;
 }
