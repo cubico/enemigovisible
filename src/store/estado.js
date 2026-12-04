@@ -1,5 +1,20 @@
+import { FASES } from '../game/partida.js';
+
 export const CLAVE_ACTUAL = 'ev:partida-actual';
 export const CLAVE_HISTORICO = 'ev:historico';
+
+const FASES_CONOCIDAS = new Set(Object.values(FASES));
+
+function esPartidaValida(x) {
+  return (
+    x != null &&
+    typeof x === 'object' &&
+    typeof x.id === 'string' &&
+    Array.isArray(x.regalos) &&
+    Array.isArray(x.personas) &&
+    FASES_CONOCIDAS.has(x.fase)
+  );
+}
 
 function localStorageSeguro() {
   try {
@@ -27,6 +42,11 @@ export function crearAlmacen(storage = localStorageSeguro()) {
     }
   };
 
+  const leerHistorico = () => {
+    const lista = leer(CLAVE_HISTORICO, []);
+    return Array.isArray(lista) ? lista : [];
+  };
+
   const escribir = (clave, valor) => {
     if (!storage) return false;
     try {
@@ -51,13 +71,16 @@ export function crearAlmacen(storage = localStorageSeguro()) {
     get disponible() {
       return disponible;
     },
-    cargarActual: () => leer(CLAVE_ACTUAL, null),
+    cargarActual() {
+      const actual = leer(CLAVE_ACTUAL, null);
+      return esPartidaValida(actual) ? actual : null;
+    },
     guardarActual: (partida) => escribir(CLAVE_ACTUAL, partida),
-    historico: () => leer(CLAVE_HISTORICO, []),
+    historico: leerHistorico,
     archivar(partida) {
-      const resto = leer(CLAVE_HISTORICO, []).filter((p) => p.id !== partida.id);
+      const resto = leerHistorico().filter((p) => p.id !== partida.id);
       const ok = escribir(CLAVE_HISTORICO, [partida, ...resto]);
-      borrar(CLAVE_ACTUAL);
+      if (ok) borrar(CLAVE_ACTUAL);
       return ok;
     },
   };

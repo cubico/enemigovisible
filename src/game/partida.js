@@ -125,7 +125,7 @@ function avanzar(p, ts) {
   const turno = p.turno + 1;
   if (turno < p.orden.length) return { ...p, turno, fase: FASES.PERSONA };
   if (hayRegalosDeMas(p)) return { ...p, turno, fase: FASES.REVANCHA };
-  return terminar(p, ts);
+  return terminar({ ...p, turno }, ts);
 }
 
 /** Sortea en secreto el orden de las personas y el reparto de regalos. */
@@ -206,11 +206,14 @@ export function resolverRevancha(p, opcion, { otraPersonaId, ts = ahoraISO() } =
   const mio = p.asignacion[primera];
   const nuevo = p.revancha.regaloId;
 
-  if (opcion === 'mio') return terminar(p, ts);
+  const decision = { tipo: 'decisionRevancha', personaId: primera, opcion, ts };
+
+  if (opcion === 'mio') return terminar({ ...p, historial: [...p.historial, decision] }, ts);
   if (opcion === 'nuevo') {
     return terminar(
       {
         ...p,
+        historial: [...p.historial, decision],
         asignacion: { ...p.asignacion, [primera]: nuevo },
         sobrantes: p.sobrantes.map((s) => (s.regaloId === nuevo ? { regaloId: mio, abierto: true } : s)),
       },

@@ -10,6 +10,13 @@ function preparada(nPersonas, nRegalos) {
   for (let i = 1; i <= nPersonas; i++) p = J.anadirPersona(p, { id: `p${i}`, nombre: `Persona ${i}` });
   return p;
 }
+function congelar(x) {
+  if (x && typeof x === 'object' && !Object.isFrozen(x)) {
+    Object.freeze(x);
+    Object.values(x).forEach(congelar);
+  }
+  return x;
+}
 const abrir = (p) => J.abrirRegalo(J.revelarPersona(p), TS);
 const turnoAceptando = (p) => J.aceptar(abrir(p), TS);
 
@@ -94,6 +101,28 @@ describe('turnos', () => {
     expect(p.terminada).toBe(TS);
   });
 
+  it('sin revancha, el último turno deja turno = nº de personas', () => {
+    const p = turnoAceptando(turnoAceptando(J.empezar(preparada(2, 2), sinBarajar)));
+    expect(p.turno).toBe(2);
+  });
+
+  it('encadena cambios: p2 con p1 y luego p3 con p2', () => {
+    let p = turnoAceptando(J.empezar(preparada(3, 3), sinBarajar));
+    p = J.cambiar(abrir(p), 'p1', TS);
+    p = J.cambiar(abrir(p), 'p2', TS);
+    expect(p.fase).toBe(J.FASES.FIN);
+    expect(p.asignacion).toEqual({ p1: 'r2', p2: 'r3', p3: 'r1' });
+  });
+
+  it('una partida recargada de JSON a mitad de juego sigue funcionando', () => {
+    const p = abrir(turnoAceptando(J.empezar(preparada(3, 3), sinBarajar)));
+    const recargada = JSON.parse(JSON.stringify(p));
+    expect(recargada.fase).toBe(J.FASES.DECISION);
+    const fin = J.aceptar(J.abrirRegalo(J.revelarPersona(J.cambiar(recargada, 'p1', TS)), TS), TS);
+    expect(fin.fase).toBe(J.FASES.FIN);
+    expect(fin.asignacion).toEqual({ p1: 'r2', p2: 'r1', p3: 'r3' });
+  });
+
   it('las acciones fuera de su fase fallan', () => {
     const p = J.empezar(preparada(2, 2), sinBarajar);
     expect(() => J.abrirRegalo(p, TS)).toThrow('fase');
@@ -147,6 +176,12 @@ describe('revancha', () => {
     const p = J.resolverRevancha(sorteada(), 'cambio', { otraPersonaId: 'p2', ts: TS });
     expect(p.asignacion).toMatchObject({ p1: 'r2', p2: 'r1' });
     expect(p.sobrantes[0]).toEqual({ regaloId: 'r3', abierto: true });
+    expect(p.sobrantes[1]).toEqual({ regaloId: 'r4', abierto: false });
+  });
+
+  it.each(['nuevo', 'mio'])('«%s» deja constancia en el historial', (opcion) => {
+    const p = J.resolverRevancha(sorteada(), opcion, { ts: TS });
+    expect(p.historial.at(-1)).toEqual({ tipo: 'decisionRevancha', personaId: 'p1', opcion, ts: TS });
   });
 
   it('no deja resolver sin sortear ni cambiar consigo misma', () => {
@@ -178,5 +213,24 @@ describe('resultado', () => {
       sobrantes: [{ regalo: 3, abierto: true }],
       cambios: [{ persona: 'Persona 2', con: 'Persona 1', ts: TS }],
     });
+  });
+});
+
+describe('inmutabilidad', () => {
+  it('empezar, cambiar y resolverRevancha no mutan la partida de entrada', () => {
+    expect(() => J.empezar(congelar(preparada(3, 3)), sinBarajar)).not.toThrow();
+
+    const enDecision = abrir(turnoAceptando(J.empezar(preparada(3, 3), sinBarajar)));
+    expect(() => J.cambiar(congelar(enDecision), 'p1', TS)).not.toThrow();
+
+    const sorteada = J.sortearRevancha(
+      turnoAceptando(turnoAceptando(J.empezar(preparada(2, 4), sinBarajar))),
+      { random: () => 0, ts: TS },
+    );
+    congelar(sorteada);
+    for (const opcion of ['nuevo', 'mio']) {
+      expect(() => J.resolverRevancha(sorteada, opcion, { ts: TS })).not.toThrow();
+    }
+    expect(() => J.resolverRevancha(sorteada, 'cambio', { otraPersonaId: 'p2', ts: TS })).not.toThrow();
   });
 });

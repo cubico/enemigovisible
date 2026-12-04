@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { crearAlmacen, CLAVE_ACTUAL } from '../src/store/estado.js';
+import { crearAlmacen, CLAVE_ACTUAL, CLAVE_HISTORICO } from '../src/store/estado.js';
 
 function storageFalso() {
   const datos = new Map();
@@ -14,7 +14,7 @@ const storageRoto = {
   setItem() { throw new Error('lleno'); },
   removeItem() { throw new Error('bloqueado'); },
 };
-const partida = (id) => ({ id, fase: 'config', regalos: [] });
+const partida = (id) => ({ id, fase: 'config', regalos: [], personas: [] });
 
 describe('crearAlmacen', () => {
   it('guarda y recupera la partida actual', () => {
@@ -61,5 +61,48 @@ describe('crearAlmacen', () => {
     const almacen = crearAlmacen(null);
     expect(almacen.guardarActual(partida('x'))).toBe(false);
     expect(almacen.disponible).toBe(false);
+  });
+
+  it('si falla escribir el histórico, conserva la partida actual', () => {
+    const base = storageFalso();
+    const storage = {
+      ...base,
+      setItem(k, v) {
+        if (k === CLAVE_HISTORICO) throw new Error('lleno');
+        base.setItem(k, v);
+      },
+    };
+    const almacen = crearAlmacen(storage);
+    almacen.guardarActual(partida('b'));
+    expect(almacen.archivar(partida('b'))).toBe(false);
+    expect(almacen.cargarActual()).toEqual(partida('b'));
+  });
+
+  it('un histórico que no es un array se trata como vacío', () => {
+    const storage = storageFalso();
+    storage.setItem(CLAVE_HISTORICO, '{"a":1}');
+    const almacen = crearAlmacen(storage);
+    expect(almacen.historico()).toEqual([]);
+    expect(almacen.archivar(partida('a'))).toBe(true);
+    expect(almacen.historico().map((p) => p.id)).toEqual(['a']);
+  });
+
+  describe('cargarActual valida la forma', () => {
+    const cargar = (valor) => {
+      const storage = storageFalso();
+      storage.setItem(CLAVE_ACTUAL, JSON.stringify(valor));
+      return crearAlmacen(storage).cargarActual();
+    };
+    it.each([
+      ['un número', 5],
+      ['un array', []],
+      ['sin id', { ...partida('x'), id: undefined }],
+      ['id no string', { ...partida('x'), id: 7 }],
+      ['regalos no array', { ...partida('x'), regalos: {} }],
+      ['personas no array', { ...partida('x'), personas: null }],
+      ['fase desconocida', { ...partida('x'), fase: 'inventada' }],
+    ])('devuelve null con %s', (_, valor) => {
+      expect(cargar(valor)).toBeNull();
+    });
   });
 });
