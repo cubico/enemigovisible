@@ -1,0 +1,39 @@
+:root {
+  --magenta: #ff2e88;
+  --amarillo: #e8ff3a;
+  --verde: #39ff88;
+  --cian: #22e3ff;
+  --naranja: #ff7a1a;
+  --tinta: #111;
+  --tiza: #f5f1e8;
+  --ladrillo: #3a1f1c;
+  --ladrillo-junta: #241311;
+
+  --fuente-titulo: 'Permanent Marker', 'Comic Sans MS', cursive;
+  --fuente-boton: 'Bangers', Impact, sans-serif;
+
+  --texto-base: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+  --texto-titulo: clamp(2rem, 1.4rem + 3vw, 3.2rem);
+  --texto-gigante: clamp(3rem, 2rem + 6vw, 5.5rem);
+
+  --borde: 4px solid var(--tinta);
+  --sombra-dura: 6px 6px 0 var(--tinta);
+  --radio-pegatina: 14px 22px 12px 26px;
+
+  --alto-slot: min(48vh, 340px);
+  --alto-item-rueda: 88px;
+  --ancho-max: 560px;
+  --espacio: clamp(0.75rem, 0.6rem + 0.8vw, 1.25rem);
+
+  --duracion-rapida: 150ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  color-scheme: dark;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --ancho-max: 720px;
+    --alto-slot: min(50vh, 420px);
+  }
+}
